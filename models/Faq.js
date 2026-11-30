@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const faqItemSchema = new mongoose.Schema(
@@ -24,12 +25,6 @@ const faqItemSchema = new mongoose.Schema(
 
 const faqSchema = new mongoose.Schema(
   {
-    productId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Product",
-      required: true,
-    },
-
     faqs: {
       type: [faqItemSchema],
       required: true,

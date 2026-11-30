@@ -1,18 +1,17 @@
+
 const express = require("express");
 const router = express.Router();
 
 const Faq = require("../models/Faq");
 const authMiddleware = require("../middleware/auth");
 
-// ========================================
-// GET ALL FAQS
-// GET /api/faqs
-// ========================================
+/* ===================================
+   GET ALL GLOBAL FAQs
+   GET /api/faqs
+=================================== */
 router.get("/", async (req, res) => {
   try {
-    const faqs = await Faq.find()
-      .populate("productId", "title")
-      .sort({ createdAt: -1 });
+    const faqs = await Faq.find().sort({ createdAt: -1 });
 
     res.status(200).json(faqs);
   } catch (err) {
@@ -24,47 +23,13 @@ router.get("/", async (req, res) => {
   }
 });
 
-// ========================================
-// GET FAQs FOR ONE PRODUCT
-// GET /api/faqs/product/:productId
-// ========================================
-router.get("/product/:productId", async (req, res) => {
-  try {
-    const faq = await Faq.findOne({
-      productId: req.params.productId,
-    }).populate("productId", "title");
-
-    if (!faq) {
-      return res.status(200).json([]);
-    }
-
-    const activeFaqs = faq.faqs.filter(
-      (item) => item.active !== false
-    );
-
-    res.status(200).json(activeFaqs);
-  } catch (err) {
-    console.error("Get product FAQs error:", err);
-
-    res.status(500).json({
-      message: err.message,
-    });
-  }
-});
-
-// ========================================
-// ADD FAQ
-// POST /api/faqs
-// ========================================
+/* ===================================
+   ADD GLOBAL FAQs
+   POST /api/faqs
+=================================== */
 router.post("/", authMiddleware, async (req, res) => {
   try {
-    const { productId, faqs } = req.body;
-
-    if (!productId) {
-      return res.status(400).json({
-        message: "Product is required.",
-      });
-    }
+    const { faqs } = req.body;
 
     if (!Array.isArray(faqs) || faqs.length === 0) {
       return res.status(400).json({
@@ -92,26 +57,20 @@ router.post("/", authMiddleware, async (req, res) => {
       });
     }
 
-    // Check if FAQs already exist for this product
-    const existingFaq = await Faq.findOne({ productId });
+    // Only one global FAQ document
+    const existingFaq = await Faq.findOne();
 
     if (existingFaq) {
       return res.status(400).json({
-        message: "FAQs already exist for this product. Please edit them instead.",
+        message: "Global FAQs already exist. Please edit them.",
       });
     }
 
     const faq = await Faq.create({
-      productId,
       faqs: cleanedFaqs,
     });
 
-    const populatedFaq = await faq.populate(
-      "productId",
-      "title"
-    );
-
-    res.status(201).json(populatedFaq);
+    res.status(201).json(faq);
   } catch (err) {
     console.error("Add FAQ error:", err);
 
@@ -121,19 +80,13 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-// ========================================
-// UPDATE FAQ
-// PUT /api/faqs/:id
-// ========================================
+/* ===================================
+   UPDATE GLOBAL FAQs
+   PUT /api/faqs/:id
+=================================== */
 router.put("/:id", authMiddleware, async (req, res) => {
   try {
-    const { productId, faqs } = req.body;
-
-    if (!productId) {
-      return res.status(400).json({
-        message: "Product is required.",
-      });
-    }
+    const { faqs } = req.body;
 
     if (!Array.isArray(faqs) || faqs.length === 0) {
       return res.status(400).json({
@@ -164,14 +117,13 @@ router.put("/:id", authMiddleware, async (req, res) => {
     const faq = await Faq.findByIdAndUpdate(
       req.params.id,
       {
-        productId,
         faqs: cleanedFaqs,
       },
       {
         new: true,
         runValidators: true,
       }
-    ).populate("productId", "title");
+    );
 
     if (!faq) {
       return res.status(404).json({
@@ -189,10 +141,10 @@ router.put("/:id", authMiddleware, async (req, res) => {
   }
 });
 
-// ========================================
-// DELETE FAQ
-// DELETE /api/faqs/:id
-// ========================================
+/* ===================================
+   DELETE GLOBAL FAQs
+   DELETE /api/faqs/:id
+=================================== */
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const faq = await Faq.findByIdAndDelete(req.params.id);
@@ -204,7 +156,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
     }
 
     res.status(200).json({
-      message: "FAQ deleted successfully.",
+      message: "Global FAQs deleted successfully.",
     });
   } catch (err) {
     console.error("Delete FAQ error:", err);
